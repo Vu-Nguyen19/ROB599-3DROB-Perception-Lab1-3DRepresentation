@@ -1,9 +1,11 @@
-.PHONY: help test test-shared test-lab1 lint clean check-submission check-env
+.PHONY: help test test-shared test-lab1 lint clean check-submission check-env check-data
 
 LAB ?= 1
+DATA ?= data/lab1
 
 help:
 	@echo "make check-env         check the environment (add GPU=1 on a GPU node)"
+	@echo "make check-data        check the unpacked dataset (DATA=data/lab1)"
 	@echo "make test              run every contract test"
 	@echo "make test-shared       run the rob498 package tests (must pass from day one)"
 	@echo "make test-lab1         run Lab 1 contract tests"
@@ -20,6 +22,9 @@ test-lab1:
 
 check-env:
 	python scripts/check_env.py $(if $(GPU),--gpu,)
+
+check-data:
+	python scripts/check_data.py --data $(DATA)
 
 lint:
 	python -m compileall -q rob498 lab1

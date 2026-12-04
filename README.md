@@ -58,8 +58,11 @@ rob498/                 shared, provided
 
   tests/                must pass from day one: `pytest rob498/tests`
 
-lab1/  dataset.py (provided loader)
+lab1/  dataset.py (provided loader; DATA.md shows how to use it)
        segmentation.py splatting.py feedforward.py downstream.py  run_lab1.py
+       prepare_scannetpp.py (staff: builds data/lab1 from a ScanNet++ download)
+
+scripts/check_data.py   checks an unpacked data/lab1 end to end
 ```
 
 `lab1/tests/test_contracts.py` checks your code against the conventions. Run it early and often.
@@ -180,10 +183,13 @@ it once on a login node (`hf download facebook/VGGT-1B`) or save
 
 Run `lab1/fetch_data.py` **the day the lab is released**. The ScanNet++
 data needs you to have accepted the dataset terms, which takes time to approve.
-`lab1/fetch_data.py` downloads, verifies and unpacks to `data/lab1/`;
-`lab1/dataset.py` documents the layout and loads it -- including the camera
-convention (OpenCV axes, camera-to-world), which is the one ScanNet++'s own
-`transforms.json` does *not* use.
+`lab1/fetch_data.py` downloads, verifies and unpacks to `data/lab1/`. Then run
+`python scripts/check_data.py --data data/lab1`. It checks the layout, the
+labels, and that every view's depth agrees with the mesh, which can only happen
+if the poses, intrinsics and units are consistent. `lab1/DATA.md` shows how to
+read each array and which intrinsics go with it. `lab1/dataset.py` loads
+everything in the course convention (OpenCV axes, camera-to-world, mesh
+frame), which is *not* the convention of ScanNet++'s own `transforms.json`.
 
 ## Generative AI
 
