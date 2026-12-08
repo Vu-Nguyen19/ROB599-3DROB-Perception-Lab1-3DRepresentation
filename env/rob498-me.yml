@@ -1,0 +1,54 @@
+# MinkowskiEngine environment for Lab 1 Part B on Blackwell (sm_120) GPUs.
+#
+#   conda env create -f env/rob498-me.yml
+#   conda activate rob498-me
+#   # then build MinkowskiEngine into third_party/MinkowskiEngine (see README, env/build_me.sh)
+#   pip install -e .
+#
+# Differs from the course's pinned rob498 env (torch 2.5.1/cu124), which cannot
+# run on sm_120. Numbers produced here must say so in the report.
+name: rob498-me
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - pip
+  - openblas
+  - gxx_linux-64=11              # gcc 13 libstdc++ + nvcc 12.8: ambiguous std::__to_address
+  - cuda-version=12.8
+  - cuda-nvcc
+  - cuda-cudart-dev
+  - cuda-libraries-dev
+  - cuda-nvtx-dev                   # nvtx3 headers, needed by MinkowskiEngine's cudf code
+  - ninja
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu128
+      - torch==2.7.1
+      - torchvision==0.22.1
+      - numpy>=1.24,<2
+      - scipy>=1.10
+      - matplotlib>=3.7
+      - scikit-image>=0.21
+      - pillow
+      - pytest>=7.4
+      - tqdm
+      - plyfile
+      - open3d==0.18.0
+      - setuptools<70
+      - wheel
+      # Parts C/D
+      - lpips==0.1.4
+      - opencv-python>=4.9,<4.12
+      - gsplat==1.5.3                # JIT-compiles for TORCH_CUDA_ARCH_LIST on first use
+      - huggingface_hub
+      - einops
+      - safetensors
+      - jaxtyping
+      - rich
+      # VGGT at the course-pinned commit: pip install --no-deps -e third_party/vggt
+      #   (commit a288dd0f; its requirements.txt pins torch 2.3.1, hence --no-deps)
+# After creating the env, persist the build settings gsplat/ME need:
+#   P=$CONDA_PREFIX; conda env config vars set CUDA_HOME=$P TORCH_CUDA_ARCH_LIST=12.0 \
+#     CC=$P/bin/x86_64-conda-linux-gnu-gcc CXX=$P/bin/x86_64-conda-linux-gnu-g++ \
+#     CPATH=$P/targets/x86_64-linux/include LIBRARY_PATH=$P/targets/x86_64-linux/lib:$P/lib

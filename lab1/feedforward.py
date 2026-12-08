@@ -102,6 +102,38 @@ def align_to_ground_truth(pred_poses: np.ndarray, gt_poses: np.ndarray) -> dict:
 # --------------------------------------------------------------------------- #
 # YOU WRITE THESE
 # --------------------------------------------------------------------------- #
+# Implementation: VGGT-1B (facebookresearch/vggt @ a288dd0, weights
+# facebook/VGGT-1B or $VGGT_WEIGHTS), bf16 autocast. Inputs are image FILES only
+# -- no poses, no intrinsics. Geometry = VGGT's depth head unprojected with its own
+# predicted cameras (the authors report this is more accurate than the point-map
+# head), filtered by depth confidence.
+import time
+
+_VGGT_CACHE: dict = {}
+
+
+def _load_vggt(device):
+    import os
+    import torch
+    from vggt.models.vggt import VGGT
+    if "model" not in _VGGT_CACHE:
+        path = os.environ.get("VGGT_WEIGHTS")
+        if path:
+            m = VGGT()
+            m.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+        else:
+            m = VGGT.from_pretrained("facebook/VGGT-1B")
+        _VGGT_CACHE["model"] = m.to(device).eval()
+    return _VGGT_CACHE["model"]
+
+
+def select_views(names: list, n_views: int | None) -> list[int]:
+    """Indices of `n_views` frames spread evenly over the sequence (all if None)."""
+    if n_views is None or n_views >= len(names):
+        return list(range(len(names)))
+    return np.unique(np.linspace(0, len(names) - 1, n_views).round().astype(int)).tolist()
+
+
 def run_vggt(images, n_views: int | None = None, **kwargs) -> FeedForwardResult:
     """Run VGGT on the images, with no poses and no intrinsics.  [D1, 5 pts]
 
@@ -115,8 +147,56 @@ def run_vggt(images, n_views: int | None = None, **kwargs) -> FeedForwardResult:
     interesting quantity -- attention over views is not linear, and the point at
     which the model stops fitting in memory is a deployment fact about the
     method, not an incidental detail of your GPU.
+
+    `images`: list of image file paths (what VGGT's loader takes). kwargs:
+    view_ids (explicit indices into `images`; default: `select_views`),
+    conf_percentile (50: drop the least-confident half of the depth pixels),
+    max_points (3_000_000, random subsample after filtering), device ("cuda"),
+    seed (0). Timing = preprocessing upload + forward + unprojection, CUDA-synced;
+    model loading excluded (one-off).
     """
-    raise NotImplementedError("Lab 1 D1: run the feed-forward reconstruction")
+    import torch
+    from vggt.utils.geometry import unproject_depth_map_to_point_map
+    from vggt.utils.load_fn import load_and_preprocess_images
+    from vggt.utils.pose_enc import pose_encoding_to_extri_intri
+    from rob498.se3 import inverse
+
+    device = torch.device(kwargs.get("device", "cuda"))
+    paths = [str(p) for p in images]
+    ids = kwargs.get("view_ids") or select_views(paths, n_views)
+    model = _load_vggt(device)
+    x = load_and_preprocess_images([paths[i] for i in ids])          # (V, 3, H, W) in [0, 1]
+
+    torch.cuda.synchronize(device)
+    torch.cuda.reset_peak_memory_stats(device)
+    t0 = time.time()
+    with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+        pred = model(x.to(device))
+    extri, intri = pose_encoding_to_extri_intri(pred["pose_enc"], x.shape[-2:])
+    depth = pred["depth"][0].float().cpu().numpy()                    # (V, H, W, 1)
+    conf = pred["depth_conf"][0].float().cpu().numpy()                # (V, H, W)
+    E = extri[0].float().cpu().numpy(); Kp = intri[0].float().cpu().numpy()
+    pts = unproject_depth_map_to_point_map(depth, E, Kp)              # (V, H, W, 3), model frame
+    torch.cuda.synchronize(device)
+    wall = time.time() - t0
+    peak = torch.cuda.max_memory_allocated(device) / 2 ** 20
+
+    pts, conf = pts.reshape(-1, 3), conf.reshape(-1)
+    ok = np.isfinite(pts).all(1)
+    thr = np.percentile(conf[ok], kwargs.get("conf_percentile", 50))
+    keep = ok & (conf >= thr)
+    pts, c = pts[keep], conf[keep]
+    mx = kwargs.get("max_points", 3_000_000)
+    if len(pts) > mx:
+        sel = np.random.default_rng(kwargs.get("seed", 0)).choice(len(pts), mx, replace=False)
+        pts, c = pts[sel], c[sel]
+    poses = np.stack([inverse(np.vstack([e, [0, 0, 0, 1]])) for e in E])
+    res = FeedForwardResult(points=pts.astype(np.float32), poses=poses, intrinsics=Kp,
+                            n_views=len(ids), wall_clock_s=wall, peak_gpu_mb=peak,
+                            confidence=c.astype(np.float32), view_ids=list(ids))
+    res.image_size = tuple(x.shape[-2:])                              # (H, W) intrinsics refer to
+    res.conf_threshold = float(thr)
+    return res
 
 
 def evaluate_geometry(result: FeedForwardResult, gt_mesh_points: np.ndarray,
@@ -136,5 +216,19 @@ def evaluate_geometry(result: FeedForwardResult, gt_mesh_points: np.ndarray,
     by it, look at the worst decile, and name what those regions have in common.
     A histogram alone does not answer this; you have to look at where the errors
     are.
+
+    Points are mapped by `sim3` and then voxel-downsampled at 5 mm (the same as
+    the C2 splat point set) so dense overlapping views do not dominate accuracy.
+    The (downsampled, world-frame) points are attached as `.points_world` so the
+    per-point distances can be visualised.
     """
-    raise NotImplementedError("Lab 1 D3: evaluate the feed-forward geometry")
+    from rob498.metrics import accuracy_completeness
+    if sim3 is None:
+        raise ValueError("pass sim3 = align_to_ground_truth(...)['sim3']; unaligned "
+                         "VGGT points are in the first camera's frame and an arbitrary scale")
+    pts = apply_sim3(sim3, result.points)
+    _, first = np.unique(np.floor(pts / 0.005).astype(np.int64), axis=0, return_index=True)
+    pts = pts[first]
+    rr = accuracy_completeness(pts, np.asarray(gt_mesh_points), threshold)
+    rr.points_world = pts
+    return rr

@@ -1,0 +1,290 @@
+\documentclass[letterpaper]{article} % DO NOT CHANGE THIS
+\usepackage{aaai2027}  % DO NOT CHANGE THIS
+\usepackage[hyphens]{url}  % DO NOT CHANGE THIS
+\usepackage{graphicx} % DO NOT CHANGE THIS
+\urlstyle{rm} % DO NOT CHANGE THIS
+\def\UrlFont{\rm}  % DO NOT CHANGE THIS
+\usepackage{natbib}  % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\usepackage{caption} % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\frenchspacing  % DO NOT CHANGE THIS
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\pdfinfo{
+/TemplateVersion (2027.2)
+}
+\setcounter{secnumdepth}{0}
+\nocopyright  % course report, not an AAAI publication
+
+\input{tables/numbers}
+\graphicspath{{figures/}}
+
+\title{ROB 498/599 Lab 1: Does Reconstruction Fidelity Predict Collision-Checking Quality?}
+\author{
+    Vu Nguyen
+}
+\affiliations{
+    University of Michigan, Ann Arbor\\
+    Discussed this lab with: Chaitanya Siddhartha Pinjerla
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+I build four 3D representations of one ScanNet++ room, namely a sparse-convolutional semantic segmentation, a 3D Gaussian Splatting (3DGS) model, a feed-forward VGGT reconstruction and a TSDF baseline, and ask whether the representation with the best reconstruction metrics is also the best collision checker for a spherical robot of radius \Er\,m. It is not. The TSDF has the highest geometric F-score (0.929) but, queried with its projective distance, misses \EAtsdffnr\ of collisions; 3DGS has better surface accuracy than VGGT at 229 views yet raises false alarms in \EAsplatfpr\ of free configurations, because opaque Gaussians float off textureless surfaces. A segmentation network with only \BmIoU\ mIoU gives the best collision checker, because the task needs one distinction (floor versus everything else) that it gets right 94\% of the time. Every number is from one scene, one seed, on one RTX PRO 6000 Blackwell GPU.
+\end{abstract}
+
+\section{Introduction: Lab Overview}
+The lab asks whether reconstruction fidelity, as measured by mIoU, PSNR or a geometric F-score, predicts how useful a representation is for a downstream robot task. Parts B--D each build one representation and measure its fidelity; Part E queries all of them as occupancy maps for collision checking and compares rankings.
+
+\paragraph{Data and repairs.} Part B uses the course's ScanNet++ \citep{yeshwanth2023scannetpp} segmentation split (\Bntrain\ training scenes after excluding my evaluation scene, \Bnval\ validation scenes). Its \texttt{color} field is the ScanNet++ semantic label colour map, not RGB, so training on it leaks the label; my main models therefore use geometry only. Real RGB exists in \texttt{mesh\_aligned\_0.05.ply} for 190 training scenes (same vertices, same order), which I use for a separate RGB experiment. The evaluation scene archive for Parts C--E was not released, so I built one from ScanNet++ scene 39f36da05b: 229 training and 24 held-out DSLR views ($1752\times1168$), the laser-scan mesh as ground truth, and per-view depth \emph{rendered from that mesh}, because the DSLR has no depth sensor. The nerfstudio poses are rotated relative to the mesh; my fix is identical (max.\ difference 0.0) to the one the course later added to \texttt{cameras\_from\_nerfstudio}, and \texttt{check\_data.py} reports the data as consistent. Labels use the official ScanNet++ top-100 benchmark classes.
+
+\paragraph{Conditions.} NVIDIA RTX PRO 6000 Blackwell (96\,GB); torch 2.7.1+cu128 with MinkowskiEngine 0.5.4 patched for sm\_120, gsplat 1.5.3, VGGT at commit a288dd0, Open3D 0.18; seed 0 throughout. The course pins torch 2.5.1, which does not support this GPU. Shared thresholds: reconstruction threshold 0.05\,m (C3, D3), robot radius $r=\Er$\,m (all of Part E).
+
+% ------------------------------------------------------------------ B
+\section{B: Semantic Segmentation}
+
+\subsection{B1: Training and Evaluation}
+I train MinkUNet34C \citep{choy2019minkowski} (\Bparams M parameters) from scratch on sparse voxels with one input feature per voxel, its height above the scene's lowest point, and 100 output classes. Training uses SGD with Nesterov momentum (lr 0.1, poly decay to zero, weight decay $10^{-4}$), batches of 4 scenes capped at 2.4M voxels, yaw, scale and flip augmentation, and 30 epochs; I keep the epoch with the best validation mIoU. Evaluation is at point level: each point takes the prediction of its voxel.
+
+\paragraph{Released weights.} The CSC weights \citep{hou2021csc} (ScanNet-20, trained with MinkowskiEngine 0.4.3) load strictly but give near-constant output under 0.5.4: zero-shot mIoU is \Bzs\ over the 19 classes that map to my label space (accuracy \Bzsacc), \Bzsall\ over all 100, and only \Bzsscannet\% on ScanNet itself, where they should be near 70\%. I therefore report no fine-tuned-from-weights model; fine-tuning a network that is broken under the current library would test the library, not the weights.
+
+\paragraph{Results.} The 2\,cm model reaches \textbf{\BmIoU\ mIoU} and \Bacc\ point accuracy on the \Bnval\ validation scenes (\Blat\,ms per scene, \Bpeak\,GB peak; Table~\ref{tab:b-voxel}). Large structures score well (floor 0.94, ceiling 0.87, wall 0.78, chair 0.73), while \Bnzero\ small or rare classes (sockets, markers, staplers) score exactly zero; mIoU weights all classes equally, so these dominate the mean. Figure~\ref{fig:b-curves} shows that training had \emph{not} converged: the loss is still falling and validation mIoU is still rising at epoch 30, where the poly schedule takes the learning rate to zero. Training and validation mIoU track each other (0.230 vs.\ 0.221), so the model is under-trained, not over-fitted; I report the 30-epoch budget (2.0\,h at 2\,cm) and leave longer training to future work. With real RGB on the 190-scene subset (my own 159/30 split, 100 epochs), mIoU is \Brgb\ versus \Brgbgeo\ for height on the same scenes: colour adds little here.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{b_training_curves.png}
+\caption{B1 training curves (per-epoch mean loss, validation and training mIoU, learning rate). All three voxel sizes are still improving when the schedule ends at epoch 30.}
+\label{fig:b-curves}
+\end{figure}
+
+\subsection{B2: Voxel-Size Ablation}
+I train one model per voxel size with the same recipe (Table~\ref{tab:b-voxel}). Coarser voxels trade accuracy for speed: 5\,cm is 2.6$\times$ faster than 2\,cm for 0.019 less mIoU, and 10\,cm is 3.8$\times$ faster for 0.044 less. The ranking 2\,cm $>$ 5\,cm $>$ 10\,cm holds at every epoch after about 10 (Figure~\ref{fig:b-curves}), so the comparison is fair even though no run converged. The classes that degrade fastest (Table~\ref{tab:b-drop}) are thin or flat objects lying flush against a larger surface: shoes and keyboards on floors and desks, whiteboards, blinds and doorframes on walls. At 10\,cm they share voxels with their host surface and are absorbed by it; bulky objects (storage cabinet, toilet, bookshelf) barely change.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\input{tables/b_voxel}
+\caption{B1/B2 on the \Bnval\ validation scenes (point level, top-100 classes). Floor/obstacle IoU merges all non-floor classes. Latency is per scene at batch size 1, including the voxel-to-point mapping.}
+\label{tab:b-voxel}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\input{tables/b_drop}
+\caption{B2: classes (IoU $\geq$ 0.25 at 2\,cm) with the largest drop from 2 to 10\,cm.}
+\label{tab:b-drop}
+\end{table}
+
+\subsection{B3: Was mIoU the Right Proxy?}
+My ground-robot task (E1) treats every class except floor as an obstacle, so the literal ``task subset'' is 99 of 100 classes and its mIoU equals the full mIoU. To find the classes the task actually depends on, I take each of the 709 colliding ground-robot configurations and record the class of the nearest non-floor surface (Table~\ref{tab:b3}). Walls and ceiling decide 55\% of collisions; the \Bnsubset\ classes that decide at least 1\% have mIoU \textbf{\Bsubset} versus \BmIoU\ overall, and the collision-weighted IoU is \Bweighted. Even this overstates what matters: calling a wall a cabinet still marks it as an obstacle, and only floor versus not-floor changes a decision. That binary IoU is \BfloorTwo\ (floor) and \BobstTwo\ (obstacle) at 2\,cm, and the model's floor IoU on the evaluation scene is \Esegfloor. mIoU was therefore a poor proxy, but in the opposite direction to the usual warning: the task is dominated by large classes the model handles well, and the classes that pull mIoU down decide almost no collisions. Figure~\ref{fig:b-qual} shows the same picture qualitatively.
+
+\begin{table}[t]
+\centering
+\small
+\input{tables/b3_classes}
+\caption{B3: share of the 709 ground-robot collisions decided by each class (nearest non-floor GT surface) and that class's validation IoU at 2\,cm.}
+\label{tab:b3}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{b_seg_qual.jpg}
+\caption{B qualitative results, top-down with the ceiling removed. Rows: the best and a median validation scene, and the depth-fused cloud of the Part E scene (labels from the nearest mesh vertex). Errors concentrate on small objects, object boundaries and, in the Part E scene, one wall strip (right); the floor/obstacle split that Part E needs is nearly perfect.}
+\label{fig:b-qual}
+\end{figure*}
+
+% ------------------------------------------------------------------ C
+\section{C: Gaussian Splatting}
+
+\subsection{C1: Fitting and View Synthesis}
+I fit 3DGS \citep{kerbl2023gaussian} with gsplat 1.5.3 \citep{ye2025gsplat} for 30k iterations on the 229 training views, initialised from COLMAP \citep{schoenberger2016sfm} points seen in at least two training views, so the held-out views never touch the fit. On the 24 held-out views PSNR/SSIM/LPIPS(VGG) is \textbf{\Cpsnr\,dB}/\Cssim/\Clpips, against \Cpsnrtrain\,dB on training views; the model has \Cngauss\ Gaussians (\Cmb\,MB), took \Cfit\,min and peaked at \Cpeak\,GB. Held-out PSNR peaks at \Cbeststep\ iterations (\Cpsnrbest\,dB) and then declines while training PSNR keeps rising (Table~\ref{tab:c1}): the model starts memorising the training views. Figure~\ref{fig:c1} shows renders that are hard to tell from the photos at normal size; close up, the view furthest from the training cameras has a doubled chair back, brush-stroke carpet made of stretched Gaussians, and grey haze in front of the whiteboard.
+
+\begin{table}[t]
+\centering
+\small
+\input{tables/c1_curve}
+\caption{C1: held-out metrics (24 views) against training iterations.}
+\label{tab:c1}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{c1_heldout.jpg}
+\caption{C1: held-out photos (left) and 3DGS renders (right) with per-view PSNR. DSC00786 is the view furthest from any training camera.}
+\label{fig:c1}
+\end{figure}
+
+\subsection{C2: Surface Extraction}
+I extract a point set, which C3 and the Part E query consume directly; meshing would add choices (Poisson depth, trimming) unrelated to the splats. With sorted scales $s_1\geq s_2\geq s_3$, a Gaussian is kept iff
+\begin{equation*}
+\begin{aligned}
+&\alpha\geq0.5 \;\wedge\; \neg\big(s_1/s_2>10 \,\wedge\, s_1>2\,\text{cm}\big)\\
+&\wedge\; \texttt{filter\_floaters},
+\end{aligned}
+\end{equation*}
+where the provided floater filter removes isolated Gaussians (mean 8-NN distance $>0.3$\,m). The middle term removes \emph{needles}, one long axis much longer than the other two, which is the shape of a Gaussian stretched along a viewing ray; a surface seen edge-on is a disc ($s_1\approx s_2\gg s_3$) and is kept. Each kept Gaussian contributes its mean and four samples from its 1-$\sigma$ disc in the plane of its two largest axes, voxel-downsampled at 5\,mm. The rule removes \Cremlow\ low-opacity Gaussians, \Cremneedle\ needles and \Cremfloat\ floaters, keeping \Ckept\ (Figure~\ref{fig:c2}).
+
+\paragraph{Anisotropy diagnosis.} Contrary to the motivation above, the removed needles are mostly real geometry: \Cneedlewithin\% lie within 5\,cm of the mesh (median \Cneedledist\,cm) and \Cneedlealong\% have their long axis \emph{along} the surface rather than out of it. 3DGS uses thin Gaussians to draw edges: door frames, the whiteboard border, wall corners. Removing them changes the F-score by only 0.001 (Table~\ref{tab:c3}), so for this scene the anisotropy rule is not where the representation succeeds or fails.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{c2_removed.jpg}
+\caption{C2: all Gaussian centres, those removed for low opacity (blue), the needles (red, lying on edges) and those kept; top-down and two held-out viewpoints.}
+\label{fig:c2}
+\end{figure}
+
+\subsection{C3: Geometric Accuracy}
+Table~\ref{tab:c3} gives accuracy and completeness against 500k points sampled from the GT mesh at the shared 0.05\,m threshold. The kept points are accurate (median 1.5\,cm) but incomplete: blank walls and the ceiling have holes (Figure~\ref{fig:d-acc}), because a textureless surface renders identically wherever its Gaussians sit, so the photometric loss does not constrain its depth. PSNR does not order geometry: filtering changes no rendered pixel yet moves F from 0.753 to 0.797, and the best held-out PSNR is at 10k iterations while geometry was measured at 30k. View synthesis is rewarded for reproducing appearance from the training viewpoints and is indifferent to where along the ray the geometry sits.
+
+\begin{table}[t]
+\centering
+\small
+\input{tables/c3_geometry}
+\caption{C3 at 0.05\,m: median accuracy and completeness (cm), precision, recall, F-score. Indented rows vary one term of the C2 rule.}
+\label{tab:c3}
+\end{table}
+
+% ------------------------------------------------------------------ D
+\section{D: Feed-Forward Reconstruction}
+
+\subsection{D1: Inference Without Poses}
+VGGT-1B \citep{wang2025vggt} predicts camera poses, intrinsics and per-pixel depth for a set of images in one forward pass, with no poses or intrinsics given. I run it in bf16 on evenly spaced subsets of the training views (4 to 229) at 518\,px and keep points above the \Dconf th confidence percentile. Time grows faster than linearly (Table~\ref{tab:d}): 57$\times$ more views take about 200$\times$ longer (0.12\,s to 25.2\,s), because every frame attends to every other frame, while memory grows from 7.3 to 19.9\,GB. The whole room takes 25\,s, against 11\,min of fitting plus COLMAP poses for 3DGS.
+
+\begin{table}[t]
+\centering
+\small
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\input{tables/d_scaling}
+\caption{D1--D3 against number of views $N$: time (s), peak GPU memory (GB), ATE (cm) and mean rotation error ($^\circ$) after Sim(3) alignment, Sim(3) scale, mean accuracy and completeness (cm) and F-score at 0.05\,m.}
+\label{tab:d}
+\end{table}
+
+\subsection{D2: Pose Accuracy and Scale}
+After Sim(3) alignment to the ground-truth cameras, rotation error is about 1.4$^\circ$ from 8 views up and ATE settles at 8--9\,cm. The fitted scale is 2.08--2.21 across view counts: one VGGT unit is about 2.2\,m, and nothing in the images fixes it. A robot cannot use these distances, and in particular cannot inflate obstacles by a radius in metres, until it obtains scale from another source (wheel odometry, an IMU, a depth sensor, an object of known size). In Part E I borrow the scale from the ground-truth poses, which a deployed robot would not have; the VGGT rows there are therefore an upper bound.
+
+\subsection{D3: Geometry and Failure Regions}
+F-score climbs from 0.08 at 4 views, where parts of the room are misregistered slabs, to 0.823 at 128 views, then falls slightly to 0.789 at 229 (Figure~\ref{fig:d-views}). Completeness is much better than 3DGS (2.2 vs.\ 5.4\,cm mean): VGGT covers the blank walls that 3DGS leaves empty (Figure~\ref{fig:d-acc}). Its failures sit on the same surfaces, expressed differently: the worst 10\% of points (error above 8.9\,cm) lie almost entirely on the two large white walls, the wall--floor strip and under the desk (Figure~\ref{fig:d-worst}). Each view's depth for a featureless wall disagrees slightly, so the wall is reconstructed as several layers about 10\,cm apart; adding views beyond 128 adds layers, which is why F drops at 229. Thin structures (chair legs, monitor stand) are reconstructed well.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{d_views.jpg}
+\caption{D3: VGGT reconstructions with 4, 16 and 229 views, aligned with Sim(3), next to the GT mesh.}
+\label{fig:d-views}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.49\textwidth]{cd_accuracy.jpg}\hfill
+\includegraphics[width=0.49\textwidth]{cd_completeness.jpg}
+\caption{C3 and D3. Left: predicted points coloured by distance to the GT mesh (green 0, red $\geq$10\,cm). Right: GT coloured by distance to the nearest predicted point. In each panel: GT, 3DGS (C2 keep rule), VGGT (229 views). 3DGS leaves holes on the upper walls and ceiling; VGGT covers them but with offset layers.}
+\label{fig:d-acc}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{d3_worst_decile.jpg}
+\caption{D3: the worst 10\% of VGGT points (red, error $>$ 8.9\,cm) concentrate on the blank white walls.}
+\label{fig:d-worst}
+\end{figure}
+
+% ------------------------------------------------------------------ E
+\section{E: The Downstream Task}
+
+\subsection{E1: Task Definition}
+A configuration is the centre $x\in\mathbb{R}^3$ of a spherical robot of radius $r=\Er$\,m. It is in collision iff the obstacle surface comes within $r$:
+\begin{equation*}
+\text{collide}(x) \iff d(x, \mathcal{O}) \leq r,
+\end{equation*}
+with $d$ the Euclidean distance to the GT mesh triangles $\mathcal{O}$ (Open3D \texttt{compute\_distance}). I evaluate two obstacle sets: \emph{any surface}, $\mathcal{O}$ = the whole mesh (a flying robot), and \emph{ground robot}, $\mathcal{O}$ = the mesh without faces whose three vertices are labelled floor, since a robot that drives on the floor may touch it. The \En\ test configurations come from the provided sampler (seed 0, restricted to observed space); \Egtany\% are in collision for any surface and \Egtground\% for the ground robot. Each representation answers ``occupied'' or ``free'' for every $x$. A \emph{missed collision} (false negative) means the planner sends the robot into an obstacle, which is a safety failure and can damage the robot or its surroundings. A \emph{false alarm} (false positive) closes free space, which costs efficiency and, in narrow passages such as doorways, can make the goal unreachable. I therefore rank primarily by false-negative rate (FNR) and treat false-positive rate (FPR) as the secondary cost.
+
+\subsection{E2: Occupancy from Each Representation}
+Each map is queried with the same robot radius.
+\textbf{TSDF} (baseline): I fuse the 229 depth views with Open3D \citep{curless1996volumetric} (\Etsdfvox\,cm voxels, \Etsdftrunc\,cm truncation) and, by hand, declare $x$ occupied iff the trilinearly interpolated signed distance is $\leq r$ or $x$ is unobserved. I test two distances: the \emph{projective} one stored by fusion, and an \emph{ESDF} obtained by a Euclidean distance transform to the zero-crossing voxels \citep{oleynikova2017voxblox}.
+\textbf{3DGS}: a Gaussian has support everywhere, so occupancy needs a threshold. I threshold the robot-inflated, opacity-weighted peak response
+\begin{equation*}
+\begin{aligned}
+o_r(x) &= \max_i \alpha_i \exp\!\big(-\tfrac12 d_i^\top(\Sigma_i + r^2 I)^{-1}d_i\big),\\
+d_i &= x-\mu_i, \qquad \text{occupied} \iff o_r(x)\geq\tau=0.5
+\end{aligned}
+\end{equation*}
+over the C2-kept Gaussians: sweeping a sphere of radius $r$ against a Gaussian behaves to second order like a Gaussian with covariance $\Sigma_i+r^2I$. I use the maximum, not the sum: a density sum lets the faint haze 3DGS uses for view-dependent effects add up to an obstacle, and accumulated opacity along a ray needs a viewpoint that an occupancy query does not have.
+\textbf{VGGT}: the Sim(3)-aligned points (1\,cm voxel grid); occupied iff a point lies within $r$.
+\textbf{Segmentation}: the depth-fused cloud of the scene (1.16M points) labelled by the 2\,cm B model (point accuracy \Esegacc\ on this scene); occupied iff a point of an obstacle class lies within $r$, with floor excluded for the ground robot.
+
+\paragraph{Results.} Table~\ref{tab:e} gives both tasks; Figure~\ref{fig:e-slice} shows each map's errors on two horizontal slices of the room. The segmentation map is best on both tasks (FNR \EGsegmentationfnr, FPR \EGsegmentationfpr\ for the ground robot). It even beats the same cloud with GT labels (FNR 0.024): the GT labels mark more low points near the floor as floor, so removing them deletes real obstacle points, while the model is slightly more conservative. The projective TSDF misses \EAtsdffnr\ of collisions; its ESDF version misses \EAtsdfesdffnr. 3DGS has the most false alarms (\EAsplatfpr), VGGT is in between (\EAvggtfpr). The TSDF and segmentation maps see near-perfect geometry by construction, because their depth is rendered from the GT mesh; with real sensor depth they would be worse.
+
+\begin{table*}[t]
+\centering
+\small
+\input{tables/e_results}
+\caption{E2 on the Part E scene, \En\ configurations, $r=\Er$\,m. F is the geometric F-score at 0.05\,m (for segmentation, of its input cloud). Query time is the provided harness's single-thread mean; memory is measured. The last two rows are variants not used for the main comparison.}
+\label{tab:e}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{e_occupancy_slice.png}
+\caption{E2: occupancy on horizontal slices at 0.35\,m and 2.4\,m (2\,cm grid, any-surface task). Grey: correctly occupied; red: false alarm; blue: missed; pale: outside the provided sampler's observed region (not tested). Percentages are of the observed free (false alarm) and occupied (missed) area in the slice. The right column is the continuous 3DGS field $o_r(x)$ with its $\tau=0.5$ level set (cyan) against the GT boundary (black): opaque Gaussians off the walls push the level set into free space, most visibly in the upper slice.}
+\label{fig:e-slice}
+\end{figure*}
+
+\paragraph{Variants considered and choices for E.} Table~\ref{tab:variants} lists the variants of B, C and D I ran and the one used in E. Two choices deserve a note. For 3DGS I use the 30k-iteration model with the C2 keep rule, the same model whose geometry C3 measured; 10k would give the best PSNR but would mix two models in one row. For VGGT I use all 229 views so that it sees exactly the images 3DGS was fitted on; at 128 views it scores higher (F \EvggtFOneTwoEight, FPR \EAvggtfprOneTwoEight), which affects one ranking flip (E3).
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{0.32\columnwidth}p{0.6\columnwidth}}
+\toprule
+Variants tested & Used in E and why \\
+\midrule
+B: 2/5/10\,cm; height vs.\ RGB (190 scenes); CSC zero-shot & 2\,cm, height: best mIoU and floor IoU; RGB exists for 190 scenes only and adds 0.005; CSC weights broken under ME 0.5.4 \\
+C: 7k/10k/20k/30k iter.; keep-rule variants; unfiltered & 30k with C2 keep: the model C3 measured; unfiltered also reported in E \\
+D: 4--229 views & 229: same images as 3DGS; 128 reported as a variant \\
+E: TSDF projective vs.\ ESDF; 3DGS occupancy definitions & both TSDF variants reported; full $\Sigma_i+r^2I$ for 3DGS (Table~\ref{tab:c-occ}) \\
+\bottomrule
+\end{tabular}
+\caption{Variants of each part and the version used in Part E.}
+\label{tab:variants}
+\end{table}
+
+\subsection{E3: Ranking Flips and Their Mechanism}
+The provided \texttt{find\_ranking\_flip} reports, for the any-surface task, the pairs in which one map has the better F-score but the worse recall ($1-\text{FNR}$): (TSDF, 3DGS), (TSDF, 3DGS unfiltered), (TSDF, VGGT), (3DGS, 3DGS unfiltered) and (3DGS, VGGT); the ground-robot task gives the same pairs.
+
+\paragraph{TSDF versus everything.} The TSDF has the best F-score (0.929) and the worst recall. Its surface is right; its \emph{distance} is wrong. Fusion stores distance along each camera ray, which overestimates the Euclidean distance at oblique incidence (at the missed configurations by a median factor of 1.8), so configurations closer than $r$ to a wall read as free. Replacing it with an ESDF of the same surface cuts FNR from \EAtsdffnr\ to \EAtsdfesdffnr\ at the same F-score. Fidelity measures the zero level set; collision checking reads the distance field around it.
+
+\paragraph{3DGS versus VGGT.} 3DGS has the better F-score at 229 views (0.797 vs.\ 0.789) but misses more collisions (\EAsplatfnr\ vs.\ \EAvggtfnr) and has many more false alarms. I traced the Gaussian that fires on each of the \Cfan\ 3DGS false alarms. They are ordinary shapes (\Cfadisc\% discs, \Cfablob\% blobs, \Cfaneedle\% needles), median \Cfasone\,cm long and opaque, but they float a median \Cfadist\,cm off the nearest surface (only \Cfawithin\% within 5\,cm), concentrated high in the room (median at \Cfaheight\% of room height, against \Cfaheightall\% for all configurations) where the blank upper walls and ceiling are. The false-alarm configurations themselves are only \Cfaconfq\,cm from the surface, just outside $r$: the floating Gaussians fill exactly the clearance a robot needs. Changing how anisotropy is treated does not fix it (Table~\ref{tab:c-occ}); even discarding the Gaussian volumes and using the C2 points with a plain distance test leaves FPR at 0.307, where the same test on the segmentation cloud gives 0.001. The cause is depth placement on textureless surfaces, the same ambiguity that leaves holes in C3; C3's precision is high because these \Coff\ off-surface Gaussians are a small fraction of the kept set, but each one blocks a ball of free space around it. This flip is fragile: it rests on an F-score gap of 0.008 and disappears with 128 VGGT views (F 0.823), so I do not build an argument on it.
+
+\begin{table}[t]
+\centering
+\small
+\input{tables/c_occ_variants}
+\caption{E3: 3DGS occupancy definitions, any-surface task. The shape model barely matters; the off-surface Gaussians do.}
+\label{tab:c-occ}
+\end{table}
+
+\paragraph{Filtered versus unfiltered 3DGS.} The C2 filter raises F (0.753 to 0.797) but slightly raises FNR (0.073 to 0.081): it removes needles that lie on real edges, which matter little for surface metrics but are obstacles to a robot.
+
+\subsection{E4: Recommendation}
+For collision checking a ground robot in a scene like this, I recommend fusing depth into a point cloud and labelling it with a segmentation network, keeping every class except floor as an obstacle. It had the lowest missed-collision and false-alarm rates of all maps, 40\,MB of memory and 4\,$\mu$s per query, and its quality depends on a floor/obstacle distinction that even an under-trained model gets right; mIoU is the wrong metric for choosing that model. Without semantics, a TSDF must be queried through a Euclidean distance (ESDF), never through its projective distance. I would not use 3DGS as a collision map: its renders are the most convincing and its surface metrics competitive, but opaque Gaussians off textureless surfaces block a third of free space, and it took 11\,min to fit. VGGT is attractive for speed and completeness but needs an external source of metric scale before any of its distances mean anything. These conclusions are conditioned on one scene, one seed, and depth rendered from the ground-truth mesh, which flatters the TSDF and segmentation maps.
+
+\section{Conclusion}
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\input{tables/summary}
+\caption{Lab summary: each part's representation, its fidelity metric, its ground-robot collision-checking rates ($r=\Er$\,m, \En\ configurations), the measured memory of its occupancy query, and its build cost (segmentation: inference per scene; 3DGS: fit time; VGGT: inference on 229 views; TSDF: fusion). 3DGS has PSNR 27.2\,dB and 311\,MB of splat parameters. One scene, seed 0, one RTX PRO 6000 Blackwell.}
+\label{tab:summary}
+\end{table}
+Table~\ref{tab:summary} summarises the lab. Across it, no fidelity metric predicted collision-checking quality. The best F-score (TSDF) came with the most missed collisions until its distance field was replaced; competitive 3DGS geometry came with the most false alarms, from Gaussians whose position the photometric loss never constrained; and the lowest mIoU in the lab, 0.222, gave the best collision checker, because the task depended on one class boundary that the model handles well. Choosing a representation for a robot should start from the task's decision and the cost of each error, not from the reconstruction leaderboard. The main limitations are the single scene and seed, rendered rather than sensor depth, VGGT scale borrowed from ground truth, and an under-trained segmentation model; longer training and real sensor depth (ScanNet++ iPhone LiDAR) are the first things I would add.
+
+\bibliography{refs}
+
+\end{document}

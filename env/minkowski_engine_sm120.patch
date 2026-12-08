@@ -1,0 +1,135 @@
+diff --git a/src/3rdparty/concurrent_unordered_map.cuh b/src/3rdparty/concurrent_unordered_map.cuh
+index ed8e1b2..35a8b84 100644
+--- a/src/3rdparty/concurrent_unordered_map.cuh
++++ b/src/3rdparty/concurrent_unordered_map.cuh
+@@ -18,6 +18,7 @@
+ #define CONCURRENT_UNORDERED_MAP_CUH
+ 
+ #include <cudf/detail/nvtx/ranges.hpp>
++#include <thrust/execution_policy.h>
+ #include <hash/hash_allocator.cuh>
+ #include <hash/helper_functions.cuh>
+ #include <hash/managed.cuh>
+diff --git a/src/3rdparty/cudf/detail/nvtx/ranges.hpp b/src/3rdparty/cudf/detail/nvtx/ranges.hpp
+index 10f5916..a5c223d 100644
+--- a/src/3rdparty/cudf/detail/nvtx/ranges.hpp
++++ b/src/3rdparty/cudf/detail/nvtx/ranges.hpp
+@@ -1,54 +1,8 @@
+ /*
+- * Copyright (c) 2020, NVIDIA CORPORATION.
+- *
+- * Licensed under the Apache License, Version 2.0 (the "License");
+- * you may not use this file except in compliance with the License.
+- * You may obtain a copy of the License at
+- *
+- *     http://www.apache.org/licenses/LICENSE-2.0
+- *
+- * Unless required by applicable law or agreed to in writing, software
+- * distributed under the License is distributed on an "AS IS" BASIS,
+- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- * See the License for the specific language governing permissions and
+- * limitations under the License.
++ * Patched (cuda12-blackwell): the bundled cudf nvtx3.hpp collides with the
++ * nvtx3 C++ wrapper shipped by CUDA 12.x / CCCL ("nvtx3::domain is ambiguous").
++ * NVTX ranges are profiler annotations only, so make them a no-op.
+  */
+-
+ #pragma once
+ 
+-#include "nvtx3.hpp"
+-
+-namespace cudf {
+-/**
+- * @brief Tag type for libcudf's NVTX domain.
+- *
+- */
+-struct libcudf_domain {
+-  static constexpr char const* name{"libcudf"};  ///< Name of the libcudf domain
+-};
+-
+-/**
+- * @brief Alias for an NVTX range in the libcudf domain.
+- *
+- */
+-using thread_range = ::nvtx3::domain_thread_range<libcudf_domain>;
+-
+-}  // namespace cudf
+-
+-/**
+- * @brief Convenience macro for generating an NVTX range in the `libcudf` domain
+- * from the lifetime of a function.
+- *
+- * Uses the name of the immediately enclosing function returned by `__func__` to
+- * name the range.
+- *
+- * Example:
+- * ```
+- * void some_function(){
+- *    CUDF_FUNC_RANGE();
+- *    ...
+- * }
+- * ```
+- *
+- */
+-#define CUDF_FUNC_RANGE() NVTX3_FUNC_RANGE_IN(cudf::libcudf_domain)
++#define CUDF_FUNC_RANGE()
+diff --git a/src/convolution_kernel.cuh b/src/convolution_kernel.cuh
+index aed7227..f5485a5 100644
+--- a/src/convolution_kernel.cuh
++++ b/src/convolution_kernel.cuh
+@@ -26,6 +26,7 @@
+ #define CONVOLUTION_CUH
+ 
+ #include <array>
++#include <thrust/execution_policy.h>
+ #include <vector>
+ 
+ #include "gpu.cuh"
+diff --git a/src/coordinate_map_gpu.cu b/src/coordinate_map_gpu.cu
+index fb7325d..fb9e2d7 100644
+--- a/src/coordinate_map_gpu.cu
++++ b/src/coordinate_map_gpu.cu
+@@ -25,6 +25,8 @@
+  * of the code.
+  */
+ #include "coordinate_map_functors.cuh"
++#include <thrust/unique.h>
++#include <thrust/remove.h>
+ #include "coordinate_map_gpu.cuh"
+ #include "gpu.cuh"
+ #include "kernel_map.cuh"
+diff --git a/src/coordinate_map_gpu.cuh b/src/coordinate_map_gpu.cuh
+index 15228c4..4192357 100644
+--- a/src/coordinate_map_gpu.cuh
++++ b/src/coordinate_map_gpu.cuh
+@@ -136,9 +136,15 @@ public:
+       LOG_DEBUG("Reserve map of",
+                 compute_hash_table_size(size, m_hashtable_occupancy),
+                 "for concurrent_unordered_map of size", size);
+-      m_map = map_type::create(
++      // Patched (cuda12-blackwell): assigning the unique_ptr directly makes
++      // std::shared_ptr call an unqualified __to_address, which ADL resolves
++      // ambiguously between std:: and cuda::std:: (CCCL 2.7+). Build the
++      // shared_ptr from the raw pointer and its deleter instead.
++      auto new_map = map_type::create(
+           compute_hash_table_size(size, m_hashtable_occupancy),
+           m_unused_element, m_unused_key, m_hasher, m_equal, m_map_allocator);
++      auto deleter = new_map.get_deleter();
++      m_map = std::shared_ptr<map_type>(new_map.release(), deleter);
+       LOG_DEBUG("Done concurrent_unordered_map creation");
+       CUDA_TRY(cudaStreamSynchronize(0));
+       m_capacity = size;
+diff --git a/src/spmm.cu b/src/spmm.cu
+index 8891a56..4cc1c93 100644
+--- a/src/spmm.cu
++++ b/src/spmm.cu
+@@ -25,6 +25,9 @@
+  * of the code.
+  */
+ #include "gpu.cuh"
++#include <thrust/execution_policy.h>
++#include <thrust/reduce.h>
++#include <thrust/sort.h>
+ #include "math_functions.cuh"
+ 
+ #include <cusparse.h>
