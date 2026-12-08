@@ -153,7 +153,7 @@ def main():
     for r in d:
         body += row(r["n_views"], f"{r['wall_clock_s']:.2f}" if r["wall_clock_s"] < 10 else f"{r['wall_clock_s']:.1f}",
                     f"{r['peak_gpu_mb']/1024:.1f}", f"{r['ate_rmse_m']*100:.1f}", f"{r['mean_rotation_error_deg']:.2f}",
-                    f"{r['scale_factor']:.2f}", f"{r['accuracy_mean_m']*100:.1f}", f"{r['completeness_mean_m']*100:.1f}",
+                    f"{r['scale_factor']:.2f}", f"{r['accuracy_median_m']*100:.1f}", f"{r['completeness_median_m']*100:.1f}",
                     f3(r["f_score"]))
     tab("d_scaling", body, "rcccccccc")
     dm = J("d/metrics.json")

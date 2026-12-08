@@ -184,7 +184,7 @@ VGGT-1B \citep{wang2025vggt} predicts camera poses, intrinsics and per-pixel dep
 \footnotesize
 \setlength{\tabcolsep}{2.5pt}
 \input{tables/d_scaling}
-\caption{D1--D3 against number of views $N$: time (s), peak GPU memory (GB), ATE (cm) and mean rotation error ($^\circ$) after Sim(3) alignment, Sim(3) scale, mean accuracy and completeness (cm) and F-score at 0.05\,m.}
+\caption{D1--D3 against number of views $N$: time (s), peak GPU memory (GB), ATE (cm) and mean rotation error ($^\circ$) after Sim(3) alignment, Sim(3) scale, median accuracy and completeness (cm, as in Table~\ref{tab:c3}) and F-score at 0.05\,m.}
 \label{tab:d}
 \end{table}
 
@@ -192,7 +192,7 @@ VGGT-1B \citep{wang2025vggt} predicts camera poses, intrinsics and per-pixel dep
 After Sim(3) alignment to the ground-truth cameras, rotation error is about 1.4$^\circ$ from 8 views up and ATE settles at 8--9\,cm. The fitted scale is 2.08--2.21 across view counts: one VGGT unit is about 2.2\,m, and nothing in the images fixes it. A robot cannot use these distances, and in particular cannot inflate obstacles by a radius in metres, until it obtains scale from another source (wheel odometry, an IMU, a depth sensor, an object of known size). In Part E I borrow the scale from the ground-truth poses, which a deployed robot would not have; the VGGT rows there are therefore an upper bound.
 
 \subsection{D3: Geometry and Failure Regions}
-F-score climbs from 0.08 at 4 views, where parts of the room are misregistered slabs, to 0.823 at 128 views, then falls slightly to 0.789 at 229 (Figure~\ref{fig:d-views}). Completeness is much better than 3DGS (2.2 vs.\ 5.4\,cm mean): VGGT covers the blank walls that 3DGS leaves empty (Figure~\ref{fig:d-acc}). Its failures sit on the same surfaces, expressed differently: the worst 10\% of points (error above 8.9\,cm) lie almost entirely on the two large white walls, the wall--floor strip and under the desk (Figure~\ref{fig:d-worst}). Each view's depth for a featureless wall disagrees slightly, so the wall is reconstructed as several layers about 10\,cm apart; adding views beyond 128 adds layers, which is why F drops at 229. Thin structures (chair legs, monitor stand) are reconstructed well.
+F-score climbs from 0.08 at 4 views (misregistered slabs) to 0.823 at 128, then falls to 0.789 at 229 (Figure~\ref{fig:d-views}). Against 3DGS, accuracy is worse (median 3.4 vs.\ 1.5\,cm) and completeness better (1.3 vs.\ 2.2\,cm; mean 2.2 vs.\ 5.4): VGGT covers the blank walls 3DGS leaves empty (Figure~\ref{fig:d-acc}). Its failures sit on the same surfaces. By nearest GT vertex, the worst 10\% of points (error $>$8.9\,cm) are 29\% whiteboard (10\% of all points), 22\% wall, 11\% cabinet, 10\% ceiling and 4\% floor (Figure~\ref{fig:d-worst}): large, blank and, for the whiteboards, glossy surfaces, i.e.\ textureless and specular. Coverage is not the cause: every point lies in $\geq$10 training frusta. Per-view depths of a featureless wall disagree slightly, so it is rebuilt as layers about 10\,cm apart; views beyond 128 add layers, hence the drop at 229. Thin structures (chair legs, monitor stand) are fine.
 
 \begin{figure}[t]
 \centering
@@ -212,7 +212,7 @@ F-score climbs from 0.08 at 4 views, where parts of the room are misregistered s
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{d3_worst_decile.jpg}
-\caption{D3: the worst 10\% of VGGT points (red, error $>$ 8.9\,cm) concentrate on the blank white walls.}
+\caption{D3: the worst 10\% of VGGT points (red, error $>$ 8.9\,cm) concentrate on the whiteboards, blank walls and ceiling.}
 \label{fig:d-worst}
 \end{figure}
 

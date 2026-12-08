@@ -116,6 +116,7 @@ python experiments/run_part_e.py --b-run all_geo_2cm --vggt vggt_128views.npz --
 # Analyses used in the report (run after Part E)
 python experiments/b3_task_classes.py      # B3: classes that decide the collisions
 python experiments/c2_anisotropy_diag.py   # C2/E3: where Gaussians sit, occupancy variants
+python experiments/d3_failure_classes.py   # D3: GT classes and view coverage of the worst VGGT points
 ```
 
 Fixed settings shared across methods, as the lab requires:

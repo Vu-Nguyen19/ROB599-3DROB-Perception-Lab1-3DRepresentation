@@ -19,6 +19,7 @@ Each run folder has:
 | `c/` | `run_part_c.py` | 30k iterations, threshold 0.05 m | C1–C3 |
 | `c/anisotropy_diag.json` | `c2_anisotropy_diag.py` | | C2, E3 |
 | `d/` | `run_part_d.py` | 4, 8, 16, 32, 64, 128, 229 views, threshold 0.05 m | D1–D3 |
+| `d/d3_failure_classes.json` | `d3_failure_classes.py` | worst 10% of VGGT-229 points by GT class | D3 |
 | `e/` | `run_part_e.py --b-run all_geo_2cm --vggt vggt_229views.npz` | r = 0.15 m, 2000 configs (seed 0), TSDF voxel 0.04 m | E1–E4, summary table |
 | `e_vggt128/` | same with `--vggt vggt_128views.npz` | as above | E3 (128-view check) |
 
