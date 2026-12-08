@@ -198,15 +198,20 @@ def main():
     def rr(k):
         return (f"{f3(G[k]['false_negative_rate'])} / {f3(G[k]['false_positive_rate'])}", f"{G[k]['memory_mb']:.0f}",
                 f"{G[k]['query_latency_ms'] * 1000:.1f}")
-    body = row("Representation", "Fidelity", "Memory (MB)", "Build time", "Query latency ($\\mu$s)",
+    # peak GPU memory while building each map (torch.cuda.max_memory_allocated); TSDF fusion runs on the CPU
+    b_train_peak = max(ep["train_peak_gpu_mb"] for ep in J("b/all_geo_2cm/log.json")["epochs"]) / 1024
+    vram = {"segmentation": f"{b_train_peak:.1f} train, {B['all_geo_2cm']['peak_memory_mb'] / 1024:.1f} infer.",
+            "3dgs": f"{c1['peak_gpu_mb'] / 1024:.1f}", "vggt": f"{dm['main']['peak_gpu_mb'] / 1024:.1f}",
+            "tsdf_esdf": "CPU"}
+    body = row("Representation", "Fidelity", "Memory (MB)", "Peak VRAM (GB)", "Build time", "Query latency ($\\mu$s)",
                "Task: FNR / FPR") + "\\midrule\n"
     for lab, fid, k, build in [("Seg.\\ (B, 2 cm)", f"mIoU {f3(B['all_geo_2cm']['miou'])}", "segmentation", f"{B['all_geo_2cm']['latency_ms_mean']:.0f} ms"),
                                ("3DGS (C, 30k)", f"F {f3(s['opacity_threshold']['f_score'])}", "3dgs", f"{c1['fit_time_s']/60:.0f} min"),
                                ("VGGT (D, 229)", f"F {f3(dm['main']['f_score'])}", "vggt", f"{dm['main']['wall_clock_s']:.0f} s"),
                                ("TSDF (ESDF)", f"F {f3(e['fidelity_f_score']['tsdf_esdf'])}", "tsdf_esdf", f"{e['build_s']['tsdf_esdf']:.0f} s")]:
         a, mb, lat = rr(k)
-        body += row(lab, fid, mb, build, lat, a)
-    tab("summary", body, "llcccc")
+        body += row(lab, fid, mb, vram[k], build, lat, a)
+    tab("summary", body, "llccccc")
 
     bad = [k for k in macros if not k.isalpha()]
     assert not bad, f"LaTeX macro names must be letters only: {bad}"

@@ -1,10 +1,10 @@
-\begin{tabular}{llcccc}
+\begin{tabular}{llccccc}
 \toprule
-Representation & Fidelity & Memory (MB) & Build time & Query latency ($\mu$s) & Task: FNR / FPR \\
+Representation & Fidelity & Memory (MB) & Peak VRAM (GB) & Build time & Query latency ($\mu$s) & Task: FNR / FPR \\
 \midrule
-Seg.\ (B, 2 cm) & mIoU 0.222 & 40 & 88 ms & 4.0 & 0.004 / 0.002 \\
-3DGS (C, 30k) & F 0.797 & 76 & 11 min & 43.8 & 0.089 / 0.369 \\
-VGGT (D, 229) & F 0.789 & 79 & 25 s & 3.7 & 0.052 / 0.253 \\
-TSDF (ESDF) & F 0.929 & 7 & 7 s & 0.5 & 0.039 / 0.150 \\
+Seg.\ (B, 2 cm) & mIoU 0.222 & 40 & 10.3 train, 3.6 infer. & 88 ms & 4.0 & 0.004 / 0.002 \\
+3DGS (C, 30k) & F 0.797 & 76 & 7.5 & 11 min & 43.8 & 0.089 / 0.369 \\
+VGGT (D, 229) & F 0.789 & 79 & 19.9 & 25 s & 3.7 & 0.052 / 0.253 \\
+TSDF (ESDF) & F 0.929 & 7 & CPU & 7 s & 0.5 & 0.039 / 0.150 \\
 \bottomrule
 \end{tabular}
