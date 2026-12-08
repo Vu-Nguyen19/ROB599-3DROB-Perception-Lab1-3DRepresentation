@@ -60,7 +60,14 @@ I train MinkUNet34C \citep{choy2019minkowski} (\Bparams M parameters) from scrat
 
 \paragraph{Released weights.} The CSC weights \citep{hou2021csc} (ScanNet-20, trained with MinkowskiEngine 0.4.3) load strictly but give near-constant output under 0.5.4: zero-shot mIoU is \Bzs\ over the 19 classes that map to my label space (accuracy \Bzsacc), \Bzsall\ over all 100, and only \Bzsscannet\% on ScanNet itself, where they should be near 70\%. I therefore report no fine-tuned-from-weights model; fine-tuning a network that is broken under the current library would test the library, not the weights.
 
-\paragraph{Results.} The 2\,cm model reaches \textbf{\BmIoU\ mIoU} and \Bacc\ point accuracy on the \Bnval\ validation scenes (\Blat\,ms per scene, \Bpeak\,GB peak; Table~\ref{tab:b-voxel}). Large structures score well (floor 0.94, ceiling 0.87, wall 0.78, chair 0.73), while \Bnzero\ small or rare classes (sockets, markers, staplers) score exactly zero; mIoU weights all classes equally, so these dominate the mean. Figure~\ref{fig:b-curves} shows that training had \emph{not} converged: the loss is still falling and validation mIoU is still rising at epoch 30, where the poly schedule takes the learning rate to zero. Training and validation mIoU track each other (0.230 vs.\ 0.221), so the model is under-trained, not over-fitted; I report the 30-epoch budget (2.0\,h at 2\,cm) and leave longer training to future work. With real RGB on the 190-scene subset (my own 159/30 split, 100 epochs), mIoU is \Brgb\ versus \Brgbgeo\ for height on the same scenes: colour adds little here.
+\paragraph{Results.} The 2\,cm model reaches \textbf{\BmIoU\ mIoU} and \Bacc\ point accuracy on the \Bnval\ validation scenes (\Blat\,ms per scene, \Bpeak\,GB peak; Table~\ref{tab:b-voxel}). Figure~\ref{fig:b-perclass} gives the IoU of every class. Large structures score well (floor 0.94, ceiling 0.87, wall 0.78, chair 0.73), while \Bnzero\ small or rare classes (sockets, markers, staplers) score exactly zero; mIoU weights all classes equally, so these dominate the mean. Figure~\ref{fig:b-curves} shows that training had \emph{not} converged: the loss is still falling and validation mIoU is still rising at epoch 30, where the poly schedule takes the learning rate to zero. Training and validation mIoU track each other (0.230 vs.\ 0.221), so the model is under-trained, not over-fitted; I report the 30-epoch budget (2.0\,h at 2\,cm) and leave longer training to future work. With real RGB on the 190-scene subset (my own 159/30 split, 100 epochs), mIoU is \Brgb\ versus \Brgbgeo\ for height on the same scenes: colour adds little here.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{b_per_class.png}
+\caption{B1 per-class IoU of the 2\,cm model on the \Bnval\ validation scenes (point level), sorted; the 2 top-100 classes absent from the validation scenes are omitted. Dashed: mIoU. The full table is \texttt{per\_class\_iou} in \texttt{runs/b/all\_geo\_2cm/metrics.json}.}
+\label{fig:b-perclass}
+\end{figure*}
 
 \begin{figure}[t]
 \centering
@@ -70,7 +77,14 @@ I train MinkUNet34C \citep{choy2019minkowski} (\Bparams M parameters) from scrat
 \end{figure}
 
 \subsection{B2: Voxel-Size Ablation}
-I train one model per voxel size with the same recipe (Table~\ref{tab:b-voxel}). Coarser voxels trade accuracy for speed: 5\,cm is 2.6$\times$ faster than 2\,cm for 0.019 less mIoU, and 10\,cm is 3.8$\times$ faster for 0.044 less. The ranking 2\,cm $>$ 5\,cm $>$ 10\,cm holds at every epoch after about 10 (Figure~\ref{fig:b-curves}), so the comparison is fair even though no run converged. The classes that degrade fastest (Table~\ref{tab:b-drop}) are thin or flat objects lying flush against a larger surface: shoes and keyboards on floors and desks, whiteboards, blinds and doorframes on walls. At 10\,cm they share voxels with their host surface and are absorbed by it; bulky objects (storage cabinet, toilet, bookshelf) barely change.
+I train one model per voxel size with the same recipe (Table~\ref{tab:b-voxel}, Figure~\ref{fig:b2}). Coarser voxels trade accuracy for speed: 5\,cm is 2.6$\times$ faster than 2\,cm for 0.019 less mIoU, and 10\,cm is 3.8$\times$ faster for 0.044 less. The ranking 2\,cm $>$ 5\,cm $>$ 10\,cm holds at every epoch after about 10 (Figure~\ref{fig:b-curves}), so the comparison is fair even though no run converged. The classes that degrade fastest (Table~\ref{tab:b-drop}) are thin or flat objects lying flush against a larger surface: shoes and keyboards on floors and desks, whiteboards, blinds and doorframes on walls. At 10\,cm they share voxels with their host surface and are absorbed by it; bulky objects (storage cabinet, toilet, bookshelf) barely change.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{b2_voxel.png}
+\caption{B2: validation mIoU and inference latency (per scene, batch 1) against voxel size.}
+\label{fig:b2}
+\end{figure}
 
 \begin{table}[t]
 \centering

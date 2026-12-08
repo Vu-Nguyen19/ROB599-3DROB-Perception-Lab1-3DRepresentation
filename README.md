@@ -130,6 +130,7 @@ python lab1/run_lab1.py --data data/lab1 --out results/   # results/tables.md + 
 make check-submission
 
 python experiments/plot_b_training.py      # B1 training curves
+python experiments/plot_b_classes.py       # B1 per-class IoU, B2 mIoU/latency vs. voxel size
 python experiments/make_cd_figures.py      # C/D qualitative figures
 python experiments/make_report_figures.py  # B segmentation and E occupancy-slice figures
 python experiments/make_report_tables.py   # every LaTeX table and number macro in report/tables/
