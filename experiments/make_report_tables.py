@@ -196,15 +196,17 @@ def main():
     # summary table (lab summary: fidelity, task, cost per representation); memory = occupancy query
     G = e["tasks"]["ground_robot"]
     def rr(k):
-        return f"{f3(G[k]['false_negative_rate'])} / {f3(G[k]['false_positive_rate'])}", f"{G[k]['memory_mb']:.0f}"
-    body = row("Map", "Fidelity", "FNR / FPR", "MB", "Build") + "\\midrule\n"
+        return (f"{f3(G[k]['false_negative_rate'])} / {f3(G[k]['false_positive_rate'])}", f"{G[k]['memory_mb']:.0f}",
+                f"{G[k]['query_latency_ms'] * 1000:.1f}")
+    body = row("Representation", "Fidelity", "Memory (MB)", "Build time", "Query latency ($\\mu$s)",
+               "Task: FNR / FPR") + "\\midrule\n"
     for lab, fid, k, build in [("Seg.\\ (B, 2 cm)", f"mIoU {f3(B['all_geo_2cm']['miou'])}", "segmentation", f"{B['all_geo_2cm']['latency_ms_mean']:.0f} ms"),
                                ("3DGS (C, 30k)", f"F {f3(s['opacity_threshold']['f_score'])}", "3dgs", f"{c1['fit_time_s']/60:.0f} min"),
                                ("VGGT (D, 229)", f"F {f3(dm['main']['f_score'])}", "vggt", f"{dm['main']['wall_clock_s']:.0f} s"),
                                ("TSDF (ESDF)", f"F {f3(e['fidelity_f_score']['tsdf_esdf'])}", "tsdf_esdf", f"{e['build_s']['tsdf_esdf']:.0f} s")]:
-        a, mb = rr(k)
-        body += row(lab, fid, a, mb, build)
-    tab("summary", body, "lcccc")
+        a, mb, lat = rr(k)
+        body += row(lab, fid, mb, build, lat, a)
+    tab("summary", body, "llcccc")
 
     bad = [k for k in macros if not k.isalpha()]
     assert not bad, f"LaTeX macro names must be letters only: {bad}"

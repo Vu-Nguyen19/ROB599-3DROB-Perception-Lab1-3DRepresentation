@@ -1,0 +1,28 @@
+2000 task configurations (seed 0, r 0.15 m) in 19s
+GT any_surface: 39.0% of configurations in collision
+GT ground_robot: 35.4% of configurations in collision
+<conda-env>/lib/python3.11/site-packages/MinkowskiEngine-0.5.4-py3.11-linux-x86_64.egg/MinkowskiEngine/__init__.py:36: UserWarning: The environment variable `OMP_NUM_THREADS` not set. MinkowskiEngine will automatically set `OMP_NUM_THREADS=16`. If you want to set `OMP_NUM_THREADS` manually, please export it on the command line before running a python script. e.g. `export OMP_NUM_THREADS=12; python your_program.py`. It is recommended to set it below 24.
+  warnings.warn(
+segmented 1,164,367 sensor points with all_geo_2cm: point acc 0.942, floor IoU 0.955
+
+== any_surface  (r = 0.15 m, 780 of 2000 in collision)
+rep                         FNR    FPR   prec recall     ms/q       MB
+tsdf                      0.282  0.107  0.810  0.718   0.0004      7.4
+tsdf_esdf                 0.037  0.102  0.858  0.963   0.0004      7.4
+3dgs                      0.081  0.333  0.638  0.919   0.0444     76.4
+3dgs_unfiltered           0.073  0.337  0.638  0.927   0.0475     83.0
+vggt                      0.049  0.181  0.771  0.951   0.0043     77.3
+segmentation              0.004  0.001  0.999  0.996   0.0063     53.5
+
+== ground_robot  (r = 0.15 m, 709 of 2000 in collision)
+rep                         FNR    FPR   prec recall     ms/q       MB
+tsdf                      0.268  0.133  0.751  0.732   0.0005      7.4
+tsdf_esdf                 0.039  0.150  0.778  0.961   0.0005      7.4
+3dgs                      0.089  0.369  0.575  0.911   0.0455     76.4
+3dgs_unfiltered           0.080  0.373  0.575  0.920   0.0480     83.0
+vggt                      0.054  0.226  0.697  0.946   0.0046     77.3
+segmentation              0.004  0.002  0.996  0.996   0.0047     39.6
+segmentation_gt_labels    0.024  0.001  0.999  0.976   0.0054     38.0
+any_surface: fidelity-vs-recall flips (a beats b on F-score, loses on 1-FNR): [('tsdf', '3dgs'), ('tsdf', '3dgs_unfiltered'), ('tsdf', 'vggt'), ('3dgs', '3dgs_unfiltered')]
+ground_robot: fidelity-vs-recall flips (a beats b on F-score, loses on 1-FNR): [('tsdf', '3dgs'), ('tsdf', '3dgs_unfiltered'), ('tsdf', 'vggt'), ('3dgs', '3dgs_unfiltered')]
+saved to $ROB498_DATA/results/e_vggt128

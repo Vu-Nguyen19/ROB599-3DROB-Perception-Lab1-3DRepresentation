@@ -38,11 +38,19 @@ I build four 3D representations of one ScanNet++ room, namely a sparse-convoluti
 \end{abstract}
 
 \section{Introduction: Lab Overview}
-The lab asks whether reconstruction fidelity, as measured by mIoU, PSNR or a geometric F-score, predicts how useful a representation is for a downstream robot task. Parts B--D each build one representation and measure its fidelity; Part E queries all of them as occupancy maps for collision checking and compares rankings.
+The lab asks whether reconstruction fidelity, as measured by mIoU, PSNR or a geometric F-score, predicts how useful a representation is for a downstream robot task. Parts B--D each build one representation and measure its fidelity; Part E queries all of them as occupancy maps for collision checking and compares rankings. Table~\ref{tab:summary} gathers the result: the lowest fidelity score in the lab (mIoU 0.222) gives the best collision checker, and the rest of the report explains why.
 
 \paragraph{Data and repairs.} Part B uses the course's ScanNet++ \citep{yeshwanth2023scannetpp} segmentation split (\Bntrain\ training scenes after excluding my evaluation scene, \Bnval\ validation scenes). Its \texttt{color} field is the ScanNet++ semantic label colour map, not RGB, so training on it leaks the label; my main models therefore use geometry only. Real RGB exists in \texttt{mesh\_aligned\_0.05.ply} for 190 training scenes (same vertices, same order), which I use for a separate RGB experiment. The evaluation scene archive for Parts C--E was not released, so I built one from ScanNet++ scene 39f36da05b: 229 training and 24 held-out DSLR views ($1752\times1168$), the laser-scan mesh as ground truth, and per-view depth \emph{rendered from that mesh}, because the DSLR has no depth sensor. The nerfstudio poses are rotated relative to the mesh; my fix is identical (max.\ difference 0.0) to the one the course later added to \texttt{cameras\_from\_nerfstudio}, and \texttt{check\_data.py} reports the data as consistent. Labels use the official ScanNet++ top-100 benchmark classes.
 
 \paragraph{Conditions.} NVIDIA RTX PRO 6000 Blackwell (96\,GB); torch 2.7.1+cu128 with MinkowskiEngine 0.5.4 patched for sm\_120, gsplat 1.5.3, VGGT at commit a288dd0, Open3D 0.18; seed 0 throughout. The course pins torch 2.5.1, which does not support this GPU. Shared thresholds: reconstruction threshold 0.05\,m (C3, D3), robot radius $r=\Er$\,m (all of Part E).
+
+\begin{table*}[t]
+\centering
+\small
+\input{tables/summary}
+\caption{Lab summary, the table the rest of the report builds on. One row per representation. Fidelity is each part's own metric (B: validation mIoU; C, D, TSDF: geometric F-score at 0.05\,m). Memory is the measured size of the occupancy query. Build time: segmentation inference per scene (training took 2.0\,h offline), 3DGS fit, VGGT inference on 229 views, TSDF fusion. Query latency is per configuration, from the provided \texttt{time\_queries}. Task metric: ground-robot collision checking ($r=\Er$\,m sphere, \En\ configurations, seed 0), false-negative rate (missed collisions) / false-positive rate (false alarms). 3DGS has held-out PSNR 27.2\,dB and 311\,MB of splat parameters. One scene, seed 0, one RTX PRO 6000 Blackwell.}
+\label{tab:summary}
+\end{table*}
 
 % ------------------------------------------------------------------ B
 \section{B: Semantic Segmentation}
@@ -276,14 +284,6 @@ The provided \texttt{find\_ranking\_flip} reports, for the any-surface task, the
 For collision checking a ground robot in a scene like this, I recommend fusing depth into a point cloud and labelling it with a segmentation network, keeping every class except floor as an obstacle. It had the lowest missed-collision and false-alarm rates of all maps, 40\,MB of memory and 4\,$\mu$s per query, and its quality depends on a floor/obstacle distinction that even an under-trained model gets right; mIoU is the wrong metric for choosing that model. Without semantics, a TSDF must be queried through a Euclidean distance (ESDF), never through its projective distance. I would not use 3DGS as a collision map: its renders are the most convincing and its surface metrics competitive, but opaque Gaussians off textureless surfaces block a third of free space, and it took 11\,min to fit. VGGT is attractive for speed and completeness but needs an external source of metric scale before any of its distances mean anything. These conclusions are conditioned on one scene, one seed, and depth rendered from the ground-truth mesh, which flatters the TSDF and segmentation maps.
 
 \section{Conclusion}
-\begin{table}[t]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{2.5pt}
-\input{tables/summary}
-\caption{Lab summary: each part's representation, its fidelity metric, its ground-robot collision-checking rates ($r=\Er$\,m, \En\ configurations), the measured memory of its occupancy query, and its build cost (segmentation: inference per scene; 3DGS: fit time; VGGT: inference on 229 views; TSDF: fusion). 3DGS has PSNR 27.2\,dB and 311\,MB of splat parameters. One scene, seed 0, one RTX PRO 6000 Blackwell.}
-\label{tab:summary}
-\end{table}
 Table~\ref{tab:summary} summarises the lab. Across it, no fidelity metric predicted collision-checking quality. The best F-score (TSDF) came with the most missed collisions until its distance field was replaced; competitive 3DGS geometry came with the most false alarms, from Gaussians whose position the photometric loss never constrained; and the lowest mIoU in the lab, 0.222, gave the best collision checker, because the task depended on one class boundary that the model handles well. Choosing a representation for a robot should start from the task's decision and the cost of each error, not from the reconstruction leaderboard. The main limitations are the single scene and seed, rendered rather than sensor depth, VGGT scale borrowed from ground truth, and an under-trained segmentation model; longer training and real sensor depth (ScanNet++ iPhone LiDAR) are the first things I would add.
 
 \bibliography{refs}

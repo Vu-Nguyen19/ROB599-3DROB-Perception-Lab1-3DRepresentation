@@ -5,7 +5,8 @@ Gaussian Splatting (Part C), feed-forward reconstruction with VGGT (Part D), and
 collision-checking comparison of all of them against a TSDF baseline (Part E).
 The course's original starter README is in [`docs/COURSE_README.md`](docs/COURSE_README.md).
 
-Every number in the report was produced by the commands below. They were run with
+Every number in the report was produced by the commands below; the exact config,
+seed and metrics of each run are recorded in [`runs/`](runs/). They were run with
 seed 0 on one NVIDIA RTX PRO 6000 Blackwell (96 GB), with the environment in
 [`env/`](env/).
 
@@ -19,6 +20,7 @@ seed 0 on one NVIDIA RTX PRO 6000 Blackwell (96 GB), with the environment in
 | `experiments/` | the scripts that ran every experiment, figure and table (below) |
 | `third_party/minkunet_me05.py` | MinkUNet34C for MinkowskiEngine 0.5 (from NVIDIA's examples, MIT) |
 | `env/` | conda environment, MinkowskiEngine build script and source patch |
+| `runs/` | exact config (`manifest.json`), seed, metrics and logs of every reported run ([`runs/README.md`](runs/README.md)) |
 | `report/` | LaTeX source of the report (AAAI-27 template), its figures and generated tables |
 
 ## 1. Environment

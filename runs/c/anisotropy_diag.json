@@ -1,0 +1,144 @@
+{
+ "groups": {
+  "removed: opacity < 0.5": {
+   "n": 639855,
+   "median_mean_dist_cm": 0.6012488074233076,
+   "median_tip_dist_cm": 0.7710376878469555,
+   "frac_mean_within_5cm": 0.9233091872377336,
+   "frac_tip_within_5cm": 0.9124098428550218,
+   "median_s1_cm": 0.8423035964369774,
+   "frac_axis_along_surface": 0.8200529807534519,
+   "frac_axis_out_of_surface": 0.040388838096131155
+  },
+  "removed: needle (opaque)": {
+   "n": 66381,
+   "median_mean_dist_cm": 1.262617626801096,
+   "median_tip_dist_cm": 1.6084406124993444,
+   "frac_mean_within_5cm": 0.8787454241424504,
+   "frac_tip_within_5cm": 0.851418327533481,
+   "median_s1_cm": 3.1276006251573563,
+   "frac_axis_along_surface": 0.9213630406290957,
+   "frac_axis_out_of_surface": 0.02946626293668369
+  },
+  "kept: disc (s2/s3>3)": {
+   "n": 375062,
+   "median_mean_dist_cm": 0.903171423230837,
+   "median_tip_dist_cm": 1.1294266406090543,
+   "frac_mean_within_5cm": 0.919882579413537,
+   "frac_tip_within_5cm": 0.9030906890060844,
+   "median_s1_cm": 1.073877140879631,
+   "frac_axis_along_surface": 0.8162703766310636,
+   "frac_axis_out_of_surface": 0.040958561517829055
+  },
+  "kept: blob / other": {
+   "n": 299178,
+   "median_mean_dist_cm": 0.8566361939489295,
+   "median_tip_dist_cm": 1.06702875571252,
+   "frac_mean_within_5cm": 0.9370909625707773,
+   "frac_tip_within_5cm": 0.9233533214340627,
+   "median_s1_cm": 0.9100376162678003,
+   "frac_axis_along_surface": 0.8040898729184632,
+   "frac_axis_out_of_surface": 0.04403732894798414
+  }
+ },
+ "c3_variants": {
+  "current (opacity>=0.5, needle 10x & >2cm removed)": {
+   "kept": 674240,
+   "accuracy_mean_m": 0.0304253802991872,
+   "accuracy_median_m": 0.013673731418426802,
+   "completeness_mean_m": 0.05366026629996907,
+   "completeness_median_m": 0.021861473505615417,
+   "precision": 0.8769660069541233,
+   "recall": 0.733317,
+   "f_score": 0.7987342331060175,
+   "threshold_m": 0.05
+  },
+  "keep needles (opacity only)": {
+   "kept": 740620,
+   "accuracy_mean_m": 0.032541576798790495,
+   "accuracy_median_m": 0.014095884208710267,
+   "completeness_mean_m": 0.05313985557584819,
+   "completeness_median_m": 0.02096566565742139,
+   "precision": 0.8701551021370973,
+   "recall": 0.736851,
+   "f_score": 0.7979741412458212,
+   "threshold_m": 0.05
+  },
+  "stricter needles (5x)": {
+   "kept": 624777,
+   "accuracy_mean_m": 0.028773290302777595,
+   "accuracy_median_m": 0.013099275989838354,
+   "completeness_mean_m": 0.0558793547051212,
+   "completeness_median_m": 0.023846885134655705,
+   "precision": 0.8861754328680399,
+   "recall": 0.715469,
+   "f_score": 0.7917251017359878,
+   "threshold_m": 0.05
+  },
+  "opacity >= 0.3, needle 10x": {
+   "kept": 745824,
+   "accuracy_mean_m": 0.030520798518123445,
+   "accuracy_median_m": 0.013419424649006294,
+   "completeness_mean_m": 0.05229229898782343,
+   "completeness_median_m": 0.021314832752156107,
+   "precision": 0.8765469564865849,
+   "recall": 0.735886,
+   "f_score": 0.8000811829430672,
+   "threshold_m": 0.05
+  },
+  "opacity >= 0.7, needle 10x": {
+   "kept": 617236,
+   "accuracy_mean_m": 0.030736247605454986,
+   "accuracy_median_m": 0.014082301228171392,
+   "completeness_mean_m": 0.05424067516543981,
+   "completeness_median_m": 0.022386248666033587,
+   "precision": 0.8755817673310761,
+   "recall": 0.730484,
+   "f_score": 0.7964785561551991,
+   "threshold_m": 0.05
+  }
+ },
+ "e_variants": {
+  "current: full covariance + r^2 I, tau 0.5, C2 keep": {
+   "fnr": 0.08076923076923077,
+   "fpr": 0.33278688524590166
+  },
+  "isotropic, radius = smallest scale s3": {
+   "fnr": 0.10384615384615385,
+   "fpr": 0.3081967213114754
+  },
+  "isotropic, radius = middle scale s2": {
+   "fnr": 0.08333333333333333,
+   "fpr": 0.33278688524590166
+  },
+  "isotropic, radius = largest scale s1": {
+   "fnr": 0.05384615384615385,
+   "fpr": 0.3901639344262295
+  },
+  "C2 point set, distance <= r (no Gaussian volume)": {
+   "fnr": 0.08461538461538462,
+   "fpr": 0.3073770491803279
+  }
+ },
+ "false_alarms": {
+  "n": 406,
+  "config_dist_to_mesh_cm_median": 22.665490863654036,
+  "config_dist_to_mesh_cm_quartiles": [
+   18.159276724115454,
+   33.81544937580257
+  ],
+  "frac_within_1_2r": 0.23645320197044334,
+  "culprit_shape": {
+   "disc": 0.645320197044335,
+   "blob": 0.35467980295566504,
+   "needle": 0.0
+  },
+  "culprit_mean_dist_cm_median": 20.3029359687406,
+  "culprit_s1_cm_median": 11.428950726985931,
+  "culprit_frac_mean_within_5cm": 0.10098522167487685,
+  "culprit_height_frac_median": 0.7229202487779128,
+  "config_height_frac_all_median": 0.507343437999845,
+  "frac_offsurface_kept_in_top_third": 0.20669441848610992,
+  "n_kept_offsurface_10cm": 23542
+ }
+}

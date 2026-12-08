@@ -1,0 +1,23 @@
+{
+  "run_name": "part_d_vggt",
+  "seed": 0,
+  "notes": "",
+  "params": {
+    "views": "4,8,16,32,64,128,229",
+    "recon_threshold_m": 0.05,
+    "eval_scene": "39f36da05b"
+  },
+  "results": {
+    "ate_rmse_m": 0.09446341085542098,
+    "scale_factor": 2.186004458362114,
+    "f_score": 0.7887726789029399,
+    "wall_clock_s": 25.22462797164917,
+    "peak_gpu_mb": 20428.234375
+  },
+  "hostname": "bme-rhydon",
+  "python": "3.11.18",
+  "platform_": "Linux-6.17.0-35-generic-x86_64-with-glibc2.39",
+  "numpy": "1.26.4",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+  "git_commit": null
+}

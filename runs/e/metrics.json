@@ -1,0 +1,280 @@
+{
+  "eval_scene": "39f36da05b",
+  "robot_radius_m": 0.15,
+  "n": 2000,
+  "seed": 0,
+  "timing_repeats": 3,
+  "query_threads": 1,
+  "gt_collision_frac": {
+    "any_surface": 0.39,
+    "ground_robot": 0.3545
+  },
+  "tasks": {
+    "any_surface": {
+      "tsdf": {
+        "tp": 560,
+        "fp": 131,
+        "fn": 220,
+        "tn": 1089,
+        "false_positive_rate": 0.10737704918032787,
+        "false_negative_rate": 0.28205128205128205,
+        "precision": 0.8104196816208393,
+        "recall": 0.717948717948718,
+        "accuracy": 0.8245,
+        "query_latency_ms": 0.0004509269492700696,
+        "memory_mb": 7.432460784912109,
+        "description": "tsdf: trilinear projective signed distance of 229 fused depth views (4 cm voxels, trunc 23 cm) thresholded at s(x) <= r; unobserved space counted occupied"
+      },
+      "tsdf_esdf": {
+        "tp": 751,
+        "fp": 124,
+        "fn": 29,
+        "tn": 1096,
+        "false_positive_rate": 0.10163934426229508,
+        "false_negative_rate": 0.03717948717948718,
+        "precision": 0.8582857142857143,
+        "recall": 0.9628205128205128,
+        "accuracy": 0.9235,
+        "query_latency_ms": 0.0004586030263453722,
+        "memory_mb": 7.432460784912109,
+        "description": "tsdf: trilinear Euclidean distance (ESDF) to the zero crossing of 229 fused depth views (4 cm voxels, trunc 23 cm) thresholded at s(x) <= r; unobserved space counted occupied"
+      },
+      "3dgs": {
+        "tp": 717,
+        "fp": 406,
+        "fn": 63,
+        "tn": 814,
+        "false_positive_rate": 0.33278688524590166,
+        "false_negative_rate": 0.08076923076923077,
+        "precision": 0.6384683882457702,
+        "recall": 0.9192307692307692,
+        "accuracy": 0.7655,
+        "query_latency_ms": 0.04404621059074998,
+        "memory_mb": 76.39241409301758,
+        "description": "3dgs: max_i alpha_i exp(-1/2 d^T (Sigma_i + r^2 I)^-1 d) >= tau=0.5 over 674,240 of 1,380,654 Gaussians (alpha > tau)"
+      },
+      "3dgs_unfiltered": {
+        "tp": 723,
+        "fp": 411,
+        "fn": 57,
+        "tn": 809,
+        "false_positive_rate": 0.3368852459016393,
+        "false_negative_rate": 0.07307692307692308,
+        "precision": 0.6375661375661376,
+        "recall": 0.926923076923077,
+        "accuracy": 0.766,
+        "query_latency_ms": 0.04661426052916795,
+        "memory_mb": 82.9941520690918,
+        "description": "3dgs: max_i alpha_i exp(-1/2 d^T (Sigma_i + r^2 I)^-1 d) >= tau=0.5 over 740,799 of 1,380,654 Gaussians (alpha > tau)"
+      },
+      "vggt": {
+        "tp": 743,
+        "fp": 255,
+        "fn": 37,
+        "tn": 965,
+        "false_positive_rate": 0.20901639344262296,
+        "false_negative_rate": 0.047435897435897434,
+        "precision": 0.7444889779559118,
+        "recall": 0.9525641025641025,
+        "accuracy": 0.854,
+        "query_latency_ms": 0.003673479426652193,
+        "memory_mb": 78.79672908782959,
+        "description": "vggt: distance to nearest of 1,992,176 confidence-filtered depth points, Sim(3)-scaled x2.19 to metres, <= 0.15 m"
+      },
+      "segmentation": {
+        "tp": 777,
+        "fp": 1,
+        "fn": 3,
+        "tn": 1219,
+        "false_positive_rate": 0.000819672131147541,
+        "false_negative_rate": 0.0038461538461538464,
+        "precision": 0.9987146529562982,
+        "recall": 0.9961538461538462,
+        "accuracy": 0.998,
+        "query_latency_ms": 0.006099656922742724,
+        "memory_mb": 53.534003257751465,
+        "description": "segmentation: distance to nearest sensor point predicted as one of 100 obstacle classes (1,164,367 of 1,164,367 points), <= 0.15 m"
+      }
+    },
+    "ground_robot": {
+      "tsdf": {
+        "tp": 519,
+        "fp": 172,
+        "fn": 190,
+        "tn": 1119,
+        "false_positive_rate": 0.1332300542215337,
+        "false_negative_rate": 0.2679830747531735,
+        "precision": 0.7510853835021708,
+        "recall": 0.7320169252468265,
+        "accuracy": 0.819,
+        "query_latency_ms": 0.00045261450577527285,
+        "memory_mb": 7.432460784912109,
+        "description": "tsdf: trilinear projective signed distance of 229 fused depth views (4 cm voxels, trunc 23 cm) thresholded at s(x) <= r; unobserved space counted occupied"
+      },
+      "tsdf_esdf": {
+        "tp": 681,
+        "fp": 194,
+        "fn": 28,
+        "tn": 1097,
+        "false_positive_rate": 0.15027110766847404,
+        "false_negative_rate": 0.039492242595204514,
+        "precision": 0.7782857142857142,
+        "recall": 0.9605077574047954,
+        "accuracy": 0.889,
+        "query_latency_ms": 0.0004529600264504552,
+        "memory_mb": 7.432460784912109,
+        "description": "tsdf: trilinear Euclidean distance (ESDF) to the zero crossing of 229 fused depth views (4 cm voxels, trunc 23 cm) thresholded at s(x) <= r; unobserved space counted occupied"
+      },
+      "3dgs": {
+        "tp": 646,
+        "fp": 477,
+        "fn": 63,
+        "tn": 814,
+        "false_positive_rate": 0.3694810224632068,
+        "false_negative_rate": 0.08885754583921016,
+        "precision": 0.5752448797862867,
+        "recall": 0.9111424541607899,
+        "accuracy": 0.73,
+        "query_latency_ms": 0.043770646560005844,
+        "memory_mb": 76.39241409301758,
+        "description": "3dgs: max_i alpha_i exp(-1/2 d^T (Sigma_i + r^2 I)^-1 d) >= tau=0.5 over 674,240 of 1,380,654 Gaussians (alpha > tau)"
+      },
+      "3dgs_unfiltered": {
+        "tp": 652,
+        "fp": 482,
+        "fn": 57,
+        "tn": 809,
+        "false_positive_rate": 0.37335398915569323,
+        "false_negative_rate": 0.08039492242595205,
+        "precision": 0.5749559082892416,
+        "recall": 0.919605077574048,
+        "accuracy": 0.7305,
+        "query_latency_ms": 0.046785612939856946,
+        "memory_mb": 82.9941520690918,
+        "description": "3dgs: max_i alpha_i exp(-1/2 d^T (Sigma_i + r^2 I)^-1 d) >= tau=0.5 over 740,799 of 1,380,654 Gaussians (alpha > tau)"
+      },
+      "vggt": {
+        "tp": 672,
+        "fp": 326,
+        "fn": 37,
+        "tn": 965,
+        "false_positive_rate": 0.2525174283501162,
+        "false_negative_rate": 0.05218617771509168,
+        "precision": 0.6733466933867736,
+        "recall": 0.9478138222849083,
+        "accuracy": 0.8185,
+        "query_latency_ms": 0.0037089029792696238,
+        "memory_mb": 78.79672908782959,
+        "description": "vggt: distance to nearest of 1,992,176 confidence-filtered depth points, Sim(3)-scaled x2.19 to metres, <= 0.15 m"
+      },
+      "segmentation": {
+        "tp": 706,
+        "fp": 3,
+        "fn": 3,
+        "tn": 1288,
+        "false_positive_rate": 0.0023237800154918666,
+        "false_negative_rate": 0.004231311706629055,
+        "precision": 0.995768688293371,
+        "recall": 0.995768688293371,
+        "accuracy": 0.997,
+        "query_latency_ms": 0.004032519063912332,
+        "memory_mb": 39.644659996032715,
+        "description": "segmentation: distance to nearest sensor point predicted as one of 99 obstacle classes (1,004,153 of 1,164,367 points), <= 0.15 m"
+      },
+      "segmentation_gt_labels": {
+        "tp": 692,
+        "fp": 1,
+        "fn": 17,
+        "tn": 1290,
+        "false_positive_rate": 0.000774593338497289,
+        "false_negative_rate": 0.023977433004231313,
+        "precision": 0.9985569985569985,
+        "recall": 0.9760225669957687,
+        "accuracy": 0.991,
+        "query_latency_ms": 0.004387837601825595,
+        "memory_mb": 38.040045738220215,
+        "description": "segmentation: distance to nearest sensor point predicted as one of 99 obstacle classes (951,573 of 1,164,367 points), <= 0.15 m"
+      }
+    }
+  },
+  "fidelity_f_score": {
+    "tsdf": 0.9294737012477703,
+    "tsdf_esdf": 0.9294737012477703,
+    "3dgs": 0.7973618081064359,
+    "3dgs_unfiltered": 0.7526844748377867,
+    "vggt": 0.7887726789029399,
+    "segmentation": 0.9998213733017514
+  },
+  "fidelity_psnr": {
+    "3dgs": 27.189100855965183
+  },
+  "flips": {
+    "any_surface": [
+      [
+        "tsdf",
+        "3dgs"
+      ],
+      [
+        "tsdf",
+        "3dgs_unfiltered"
+      ],
+      [
+        "tsdf",
+        "vggt"
+      ],
+      [
+        "3dgs",
+        "3dgs_unfiltered"
+      ],
+      [
+        "3dgs",
+        "vggt"
+      ]
+    ],
+    "ground_robot": [
+      [
+        "tsdf",
+        "3dgs"
+      ],
+      [
+        "tsdf",
+        "3dgs_unfiltered"
+      ],
+      [
+        "tsdf",
+        "vggt"
+      ],
+      [
+        "3dgs",
+        "3dgs_unfiltered"
+      ],
+      [
+        "3dgs",
+        "vggt"
+      ]
+    ]
+  },
+  "build_s": {
+    "tsdf": 6.646449089050293,
+    "tsdf_esdf": 6.505029678344727,
+    "3dgs": 0.30467939376831055,
+    "3dgs_unfiltered": 0.33748412132263184,
+    "vggt": 3.3985908031463623,
+    "segmentation": 0.2984013557434082
+  },
+  "segmentation": {
+    "voxel_m": 0.02,
+    "features": "height",
+    "run": "all_geo_2cm",
+    "scene_point_acc": 0.9420686339495781,
+    "floor_iou": 0.9550365475420342,
+    "n_sensor_points": 1164367
+  },
+  "splat_param_mb": 310.7398452758789,
+  "tsdf": {
+    "voxel_m": 0.04,
+    "trunc_m": 0.22999999999999998,
+    "unobserved_occupied": true
+  },
+  "depth_note": "eval-scene depth is RENDERED from the GT mesh (DSLR has no depth sensor), so TSDF and the segmentation cloud see near-GT geometry"
+}

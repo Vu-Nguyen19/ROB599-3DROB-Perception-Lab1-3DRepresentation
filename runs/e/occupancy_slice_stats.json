@@ -1,0 +1,34 @@
+{
+ "TSDF (ESDF)@0.35": {
+  "false_alarm_area": 0.2172986343183433,
+  "missed_area": 0.04807977681486318
+ },
+ "3DGS (C2 keep, $o_r\\geq0.5$)@0.35": {
+  "false_alarm_area": 0.2588216719732653,
+  "missed_area": 0.002196236718703627
+ },
+ "VGGT (229 views)@0.35": {
+  "false_alarm_area": 0.2500328921400942,
+  "missed_area": 0.03116281830592984
+ },
+ "segmentation (2 cm)@0.35": {
+  "false_alarm_area": 0.00023682340867826223,
+  "missed_area": 0.005045408678102927
+ },
+ "TSDF (ESDF)@2.4": {
+  "false_alarm_area": 0.07269000691150886,
+  "missed_area": 0.047385746000153106
+ },
+ "3DGS (C2 keep, $o_r\\geq0.5$)@2.4": {
+  "false_alarm_area": 0.3602326080221168,
+  "missed_area": 0.004133813059787185
+ },
+ "VGGT (229 views)@2.4": {
+  "false_alarm_area": 0.12860173026049238,
+  "missed_area": 0.07586312485646482
+ },
+ "segmentation (2 cm)@2.4": {
+  "false_alarm_area": 0.00016682952405920064,
+  "missed_area": 0.005205542371583863
+ }
+}

@@ -1,0 +1,27 @@
+{
+  "run_name": "part_e_occupancy",
+  "seed": 0,
+  "notes": "",
+  "params": {
+    "robot_radius": 0.15,
+    "n": 2000,
+    "b_run": "all_geo_2cm",
+    "vggt": "vggt_128views.npz",
+    "tsdf_voxel": 0.04,
+    "recon_threshold": 0.05
+  },
+  "results": {
+    "fnr_any_tsdf": 0.28205128205128205,
+    "fnr_any_tsdf_esdf": 0.03717948717948718,
+    "fnr_any_3dgs": 0.08076923076923077,
+    "fnr_any_3dgs_unfiltered": 0.07307692307692308,
+    "fnr_any_vggt": 0.04871794871794872,
+    "fnr_any_segmentation": 0.0038461538461538464
+  },
+  "hostname": "bme-rhydon",
+  "python": "3.11.18",
+  "platform_": "Linux-6.17.0-35-generic-x86_64-with-glibc2.39",
+  "numpy": "1.26.4",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+  "git_commit": null
+}

@@ -1,0 +1,10 @@
+eval scene 39f36da05b: 229 training images
+  with torch.cuda.amp.autocast(enabled=False):
+   4 views:   0.12 s    7.3 GB | ATE 8.1 cm  rot 3.81 deg  scale 2.079 | acc 17.9 cm comp 27.4 cm F 0.079
+   8 views:   0.25 s    8.2 GB | ATE 5.9 cm  rot 1.25 deg  scale 2.177 | acc 3.7 cm comp 11.7 cm F 0.596
+  16 views:   0.55 s    8.5 GB | ATE 8.9 cm  rot 1.40 deg  scale 2.170 | acc 4.3 cm comp 7.1 cm F 0.655
+  32 views:   1.32 s    9.0 GB | ATE 8.8 cm  rot 1.49 deg  scale 2.214 | acc 4.2 cm comp 4.6 cm F 0.723
+  64 views:   3.42 s   10.2 GB | ATE 8.6 cm  rot 1.54 deg  scale 2.174 | acc 4.2 cm comp 3.3 cm F 0.747
+ 128 views:   9.53 s   14.0 GB | ATE 8.5 cm  rot 1.37 deg  scale 2.202 | acc 3.9 cm comp 2.3 cm F 0.823
+ 229 views:  25.22 s   19.9 GB | ATE 9.4 cm  rot 1.41 deg  scale 2.186 | acc 4.3 cm comp 2.2 cm F 0.789
+saved to $ROB498_DATA/results/d

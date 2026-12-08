@@ -1,0 +1,31 @@
+{
+  "run_name": "all_geo_5cm",
+  "seed": 0,
+  "notes": "",
+  "params": {
+    "voxel": 0.05,
+    "seg_dir": "segmentation",
+    "exclude": "39f36da05b",
+    "init": "scratch",
+    "variant": "MinkUNet34C",
+    "features": "height",
+    "epochs": 30,
+    "batch": 4,
+    "lr": null,
+    "limit_train": 0,
+    "limit_val": 0
+  },
+  "results": {
+    "miou": 0.20333782670914916,
+    "pixel_acc": 0.7910459128007925,
+    "latency_ms_mean": 34.286017417907715,
+    "peak_memory_mb": 943.8916015625,
+    "best_epoch": 29
+  },
+  "hostname": "bme-rhydon",
+  "python": "3.11.18",
+  "platform_": "Linux-6.17.0-35-generic-x86_64-with-glibc2.39",
+  "numpy": "1.26.4",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+  "git_commit": null
+}
